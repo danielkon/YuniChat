@@ -1,0 +1,319 @@
+/* Material 3. Цвета, размеры и скругления — из токенов Android (androidx.compose.material3.tokens), палитра базовая.
+   Тема берётся из системы. Тёмная стоит основной, потому что лента для OBS тёмная всегда.
+   surface-container-high повторён в js/color.js: от него считается контраст ников. */
+:root {
+    color-scheme: dark;
+    --primary: #d0bcff;
+    --on-primary: #381e72;
+    --primary-container: #4f378b;
+    --on-primary-container: #eaddff;
+    --secondary: #ccc2dc;
+    --error: #f2b8b5;
+    --surface: #141218;
+    --surface-container-low: #1d1b20;
+    --surface-container: #211f26;
+    --surface-container-high: #2b2930;
+    --on-surface: #e6e0e9;
+    --on-surface-variant: #cac4d0;
+    --outline: #938f99;
+    --outline-variant: #49454f;
+    --inverse-surface: #e6e0e9;
+    --inverse-on-surface: #322f35;
+
+    --elevation-1: 0 1px 2px rgb(0 0 0 / .3), 0 1px 3px 1px rgb(0 0 0 / .15);
+    --elevation-3: 0 1px 3px rgb(0 0 0 / .3), 0 4px 8px 3px rgb(0 0 0 / .15);
+    --spatial: .5s cubic-bezier(.27, 1.06, .18, 1);
+    --spatial-fast: .35s cubic-bezier(.27, 1.06, .18, 1);
+    --effects: .2s cubic-bezier(.34, .8, .34, 1);
+
+    --page: 16px; /* внешний отступ от края окна до содержимого */
+    /* Вырез экрана и системные панели: в браузере на компьютере это 0, в мобильном приложении содержимое не уйдёт под них */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --page-left: calc(var(--page) + var(--safe-left));
+    --page-right: calc(var(--page) + env(safe-area-inset-right, 0px));
+    --page-bottom: calc(var(--page) + var(--safe-bottom));
+    /* Лента и счётчики стоят по линиям бургера: внутри его значка 24px есть поле 3px, поэтому это на 3px дальше --page */
+    --glyph-inset: 3px;
+    --chat-left: calc(var(--page-left) + var(--glyph-inset));
+    --chat-right: calc(var(--page-right) + var(--glyph-inset));
+    --icon: 16px; /* значок площадки */
+    --status-line: 20px; /* высота строки счётчиков */
+    --feed-size: 16px;
+    --feed-line: 24px;
+    --feed-tracking: .5px;
+}
+@media (prefers-color-scheme: light) {
+    :root:not(.obs) {
+        color-scheme: light;
+        --primary: #6750a4;
+        --on-primary: #ffffff;
+        --primary-container: #eaddff;
+        --on-primary-container: #21005d;
+        --secondary: #625b71;
+        --error: #b3261e;
+        --surface: #fef7ff;
+        --surface-container-low: #f7f2fa;
+        --surface-container: #f3edf7;
+        --surface-container-high: #ece6f0;
+        --on-surface: #1d1b20;
+        --on-surface-variant: #49454f;
+        --outline: #79747e;
+        --outline-variant: #cac4d0;
+        --inverse-surface: #322f35;
+        --inverse-on-surface: #f5eff7;
+    }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+html { height: 100%; background: var(--surface); }
+body {
+    display: flex; flex-direction: column;
+    height: 100dvh; margin: 0;
+    background: var(--surface); color: var(--on-surface);
+    font: 400 14px/20px Roboto, system-ui, sans-serif; letter-spacing: .25px;
+    scrollbar-color: var(--outline) transparent; -webkit-tap-highlight-color: transparent;
+}
+h1, h2, p, ol, ul, fieldset { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+a { color: var(--primary); text-underline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.platform-icon { flex: none; width: var(--icon); height: var(--icon); }
+
+/* Слой состояния Material: поверх фона ложится цвет содержимого, 8% при наведении, 10% при фокусе и нажатии */
+.btn, .fab, .icon-btn::before, .more summary {
+    background-color: color-mix(in srgb, currentColor var(--layer, 0%), var(--container, transparent));
+    transition: background-color var(--effects), border-radius var(--spatial-fast), box-shadow var(--effects);
+}
+@media (hover: hover) { :is(.btn, .fab, .icon-btn, .more summary):hover { --layer: 8%; } }
+:is(.btn, .fab, .icon-btn, .more summary):is(:focus-visible, :active) { --layer: 10%; }
+
+/* Верхняя панель: 64px, при прокрученной ленте темнее фона */
+.bar {
+    display: flex; flex-wrap: wrap; align-items: center;
+    min-height: calc(64px + var(--safe-top)); padding: calc(9px + var(--safe-top)) var(--chat-right) 9px calc(4px + var(--safe-left));
+    background: var(--surface); transition: background-color var(--effects);
+}
+.bar.is-scrolled { background: var(--surface-container); }
+.bar .icon-btn { margin-block: -1px; } /* с полями шапки по 9px счётчикам на второй строке достаётся по 16px сверху и снизу */
+/* Длинный хендл обрезается, чтобы остаться в одной строке с кнопкой меню */
+.bar-title {
+    max-width: calc(100% - 48px); margin-right: auto; padding: 0 4px; overflow: hidden;
+    font-size: 22px; line-height: 28px; font-weight: 400; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap;
+}
+/* Рядом с заголовком стоят у правого края: их отодвигает margin заголовка. Не поместились — уходят целиком
+   на вторую строку и встают слева. Отступ вместе с 4px шапки даёт --chat-left, значки оказываются над значками ленты.
+   Между значками соседних строк те же 16px, что и между счётчиками в строке: строка выше значка, разница вычитается */
+.statuses {
+    display: flex; flex-wrap: wrap; gap: calc(16px + var(--icon) - var(--status-line)) 16px;
+    min-width: 0; padding: 5px 0 5px calc(var(--page) + var(--glyph-inset) - 4px); line-height: var(--status-line);
+}
+.status { display: flex; align-items: center; gap: 8px; }
+.status-text { color: var(--on-surface-variant); }
+.status-viewers { color: var(--on-surface); font-weight: 500; letter-spacing: .1px; font-variant-numeric: tabular-nums; }
+html:not(.obs) .status[data-state="error"] .status-text { color: var(--error); }
+
+/* Кнопка-иконка: значок 24px, круг 40px, область нажатия 48px. При нажатии круг становится скруглённым квадратом */
+.icon-btn {
+    position: relative; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px; padding: 0;
+    border: 0; background: none; color: var(--on-surface); cursor: pointer;
+}
+.icon-btn::before { content: ""; position: absolute; inset: 4px; border-radius: 20px; }
+.icon-btn:active::before { border-radius: 8px; }
+.icon-btn:focus-visible { outline: none; }
+.icon-btn:focus-visible::before { outline: 3px solid var(--secondary); outline-offset: -1px; }
+svg { flex: none; width: 24px; height: 24px; fill: currentColor; }
+
+/* Лента */
+.layout { display: flex; flex: 1; min-height: 0; }
+.feed-wrap { position: relative; flex: 1; min-width: 0; }
+.feed {
+    height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    /* Вместе с отступом строки (4px) до первого и последнего значка или строки текста выходит --page */
+    --edge: calc(var(--page) - 4px + max(0px, (var(--icon) - var(--feed-line)) / 2));
+    padding: var(--edge) 0 calc(var(--edge) + var(--safe-bottom));
+    font-size: var(--feed-size); line-height: var(--feed-line); letter-spacing: var(--feed-tracking);
+}
+.feed:focus-visible { outline-offset: -3px; }
+.msg { display: flex; gap: 8px; padding: 4px var(--chat-right) 4px var(--chat-left); }
+/* Значок стоит по центру первой строки сообщения при любом размере текста */
+.msg .platform-icon { margin-block: calc((var(--feed-line) - var(--icon)) / 2); }
+.msg-body { flex: 1; min-width: 0; max-width: 80ch; overflow-wrap: anywhere; }
+/* Цвет ника подобран под обе темы в js/color.js, поэтому смена темы его не портит */
+.msg-author { color: var(--author-dark, inherit); font-weight: 500; }
+@media (prefers-color-scheme: light) { :root:not(.obs) .msg-author { color: var(--author-light, inherit); } }
+.msg-role { color: var(--on-surface-variant); font-size: 12px; font-weight: 500; }
+.msg-event { background: var(--surface-container-high); }
+.msg-note { color: var(--primary); font-weight: 500; }
+.msg-deleted .msg-body { color: var(--on-surface-variant); font-style: italic; }
+.mention { font-weight: 500; }
+.emote { height: 28px; width: auto; margin: -4px 1px; vertical-align: middle; }
+.emote-stack { display: inline-grid; place-items: center; vertical-align: middle; }
+.emote-stack .emote { grid-area: 1 / 1; }
+.feed-empty {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    max-width: 360px; margin: auto; padding: var(--page);
+    color: var(--on-surface-variant); text-align: center; text-wrap: balance; pointer-events: none;
+}
+.feed-empty .btn { pointer-events: auto; }
+
+/* Кнопки: 40px, область нажатия 48px. При нажатии скругление уменьшается */
+.btn, .fab {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 0; font: 500 14px/20px Roboto, system-ui, sans-serif; letter-spacing: .1px; cursor: pointer;
+}
+.btn { position: relative; min-height: 40px; padding: 10px 16px; border-radius: 20px; }
+.btn::after { content: ""; position: absolute; inset: -4px 0; }
+.btn:active { border-radius: 8px; }
+.btn-fill { --container: var(--primary); color: var(--on-primary); }
+.btn-outline { color: var(--on-surface-variant); box-shadow: inset 0 0 0 1px var(--outline-variant); }
+.fab {
+    --container: var(--primary-container);
+    position: absolute; right: var(--page-right); bottom: var(--page-bottom);
+    height: 56px; padding: 0 16px; border-radius: 16px;
+    color: var(--on-primary-container); box-shadow: var(--elevation-3);
+}
+
+/* Окно настроек — модальный Navigation Drawer. На телефоне справа остаётся 56px затемнения, чтобы было куда нажать.
+   Тень слева цвета окна закрывает щель, когда пружина на миг выносит его за край */
+.settings {
+    position: fixed; inset: 0 auto 0 0;
+    width: min(360px + var(--safe-left), 100% - 56px); max-width: none; height: 100dvh; max-height: none;
+    margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain;
+    border: 0; border-radius: 0 16px 16px 0;
+    background: var(--surface-container-low); color: var(--on-surface);
+    box-shadow: -16px 0 0 var(--surface-container-low), var(--elevation-1);
+    transform: translateX(calc(-100% - 8px));
+    transition: transform var(--spatial), display .5s allow-discrete, overlay .5s allow-discrete;
+}
+.settings[open] { display: flex; flex-direction: column; transform: none; }
+.settings::backdrop {
+    background: rgb(0 0 0 / 0);
+    transition: background-color var(--effects), display .5s allow-discrete, overlay .5s allow-discrete;
+}
+.settings[open]::backdrop { background: rgb(0 0 0 / .32); }
+@starting-style {
+    .settings[open] { transform: translateX(calc(-100% - 8px)); }
+    .settings[open]::backdrop { background: rgb(0 0 0 / 0); }
+}
+/* Крестик встаёт ровно на место кнопки меню и не уезжает при прокрутке */
+.settings-head {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; align-items: center;
+    height: calc(64px + var(--safe-top)); padding: calc(8px + var(--safe-top)) 4px 8px calc(4px + var(--safe-left));
+    background: var(--surface-container-low);
+}
+.settings form { padding: 0 var(--page) 24px var(--page-left); }
+.settings-intro { margin-bottom: 24px; color: var(--on-surface-variant); }
+.group { min-width: 0; margin-bottom: 24px; border: 0; }
+.group legend {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 0;
+    color: var(--on-surface-variant); font-weight: 500; letter-spacing: .1px;
+}
+
+/* Поле с рамкой, 56px. Подпись лежит внутри пустого поля и поднимается на рамку при фокусе или вводе */
+.field { position: relative; }
+.field input {
+    display: block; width: 100%; height: 56px; padding: 0 16px;
+    border: 0; border-radius: 4px; outline: 0; box-shadow: inset 0 0 0 1px var(--outline);
+    background: transparent; color: var(--on-surface); caret-color: var(--primary);
+    font: 400 16px/24px Roboto, system-ui, sans-serif; letter-spacing: .5px;
+    transition: box-shadow var(--effects);
+}
+.field label {
+    position: absolute; top: -8px; left: 12px; z-index: 1;
+    padding: 0 4px; background: var(--surface-container-low); color: var(--on-surface-variant);
+    font-size: 12px; line-height: 16px; letter-spacing: .4px;
+    pointer-events: none; transition: top var(--effects), font-size var(--effects), line-height var(--effects), color var(--effects);
+}
+.field:has(input:placeholder-shown:not(:focus)) label { top: 16px; font-size: 16px; line-height: 24px; letter-spacing: .5px; }
+.field input::placeholder { color: var(--on-surface-variant); opacity: 1; }
+.field input:not(:focus)::placeholder { opacity: 0; }
+@media (hover: hover) { .field:hover input { box-shadow: inset 0 0 0 1px var(--on-surface); } .field:hover label { color: var(--on-surface); } }
+.field input:focus { box-shadow: inset 0 0 0 3px var(--primary); }
+.field:focus-within label { color: var(--primary); }
+.field input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--error); caret-color: var(--error); }
+.field input[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 3px var(--error); }
+.field:has([aria-invalid="true"]) label { color: var(--error); }
+.field-error { padding: 4px 16px 0; color: var(--error); font-size: 12px; line-height: 16px; letter-spacing: .4px; }
+.field-error:empty { display: none; }
+
+/* Раскрывающийся пункт во всю ширину окна, 56px, как строка списка */
+.more { margin: 8px calc(-1 * var(--page)) 0 calc(-1 * var(--page-left)); }
+.more summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-height: 56px; padding: 8px var(--page) 8px var(--page-left); color: var(--on-surface-variant); cursor: pointer; list-style: none;
+}
+.more summary::-webkit-details-marker { display: none; }
+.more summary:focus-visible { outline-offset: -3px; }
+.more summary svg { transition: transform var(--spatial-fast); }
+.more[open] summary svg { transform: rotate(180deg); }
+.more-body { padding: 8px var(--page) 0 var(--page-left); }
+.help { color: var(--on-surface-variant); font-size: 12px; line-height: 16px; letter-spacing: .4px; }
+.notice { margin-bottom: 12px; padding: 12px 16px; border-radius: 12px; background: var(--surface-container-high); color: var(--on-surface); }
+.more-body .help { margin-top: 8px; }
+.redirect { margin: 4px 0 16px; }
+.redirect code { overflow-wrap: anywhere; user-select: all; font: 14px/20px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.row .help { margin: 0; }
+.actions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+
+/* О приложении: карточка с двухстрочным элементом списка. Если настройки короче окна, прижата к его нижнему краю */
+.about {
+    display: flex; flex: none; align-items: center; gap: 16px;
+    margin: auto var(--page) var(--page-bottom) var(--page-left); padding: 12px 16px;
+    border-radius: 12px; background: var(--surface-container-high);
+}
+.about img { flex: none; }
+.about-name { font-size: 16px; line-height: 24px; letter-spacing: .5px; }
+.about-author { color: var(--on-surface-variant); }
+
+/* Снекбар внизу окна настроек. Пустой остаётся в разметке, чтобы программа чтения с экрана услышала новый текст */
+.snackbar {
+    position: fixed; bottom: var(--page-bottom); left: var(--page-left); z-index: 3;
+    width: min(360px - 2 * var(--page), 100% - 56px - 2 * var(--page)); padding: 14px 16px;
+    border-radius: 4px; background: var(--inverse-surface); color: var(--inverse-on-surface); box-shadow: var(--elevation-3);
+    transition: opacity var(--effects), transform var(--spatial-fast);
+}
+.snackbar:empty { opacity: 0; transform: translateY(16px); pointer-events: none; }
+
+/* Режим для OBS: хендл, счётчики зрителей и сообщения на прозрачном фоне, новые снизу. Отступов от краёв нет: место на экране задают в OBS.
+   Размер меняется в «Пользовательском CSS» источника: :root.obs { --feed-size: 28px; --feed-line: 38px } */
+html.obs {
+    --feed-size: 22px; --feed-line: 30px; --feed-tracking: 0; --on-surface-variant: #e6e0e9;
+    --icon: var(--feed-size); /* значок площадки растёт вместе с текстом */
+    --status-line: calc(var(--feed-size) * 1.225);
+    /* Внешних отступов нет: фон событий доходит до краёв источника. Внутри него поле 8px, и по этой же линии стоят
+       обычные сообщения и шапка, поэтому события не сдвигают текст */
+    --page: 8px; --glyph-inset: 0px;
+    background: transparent; color-scheme: light;
+}
+.obs body { background: transparent; }
+.obs :is(.icon-btn, .settings, .feed-empty, .fab) { display: none; }
+.obs :is(.bar, .feed) { text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 8px rgb(0 0 0 / .6); }
+/* Шапка как в окне приложения, размеры в тех же пропорциях к тексту ленты: заголовок 22 к 16, счётчики 14 к 16 */
+/* Счётчики всегда стоят под хендлом, на любой ширине источника. Над ними, между строками и под ними по 16px, как в окне */
+.obs .bar {
+    --status-gap: calc(16px - (var(--status-line) - var(--icon)) / 2);
+    gap: var(--status-gap) 16px; min-height: 0; padding: 0 var(--chat-right) var(--status-gap) var(--chat-left); background: none;
+}
+.obs .bar-title { max-width: 100%; padding: 0; font-size: calc(var(--feed-size) * 1.375); line-height: 1.3; }
+.obs .statuses { flex: 0 0 100%; padding: 0; font-size: calc(var(--feed-size) * .875); }
+/* Под прозрачной шапкой обрезанная строка видна, поэтому сообщения сверху плавно тают */
+.obs .feed { overflow: hidden; padding: 0; mask-image: linear-gradient(transparent, #000 var(--feed-line)); }
+.obs .feed::before { content: ""; display: block; height: 100%; }
+/* Между строками всегда 8px, с фоном и без него: 3 + 2 + 3. Просвет 2px разделяет фоны соседних событий */
+.obs .msg { padding-block: 3px; }
+.obs .msg + .msg { margin-top: 2px; }
+.obs .msg-role { font-size: 15px; }
+.obs .msg-event { border-radius: 8px; background: rgb(43 41 48 / .75); }
+.obs .emote { height: 36px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop { transition: none !important; } }

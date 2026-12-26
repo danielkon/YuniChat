@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>YuniChat: единый чат для стримеров на Twitch, YouTube, Kick и VK Видео Live</title>
+    <meta name="description" content="Для тех, кто стримит сразу на несколько площадок: чаты Twitch, YouTube, Kick и VK Видео Live в одном окне и в OBS. Есть версии для Windows, Mac и Linux.">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#6750a4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#4f378b" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+    <link rel="preload" href="fonts/roboto-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+    <style>
+        @font-face {
+            font-family: Roboto; font-weight: 400 500; font-display: swap; src: url(fonts/roboto-cyrillic.woff2) format('woff2');
+            unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+        }
+        @font-face {
+            font-family: Roboto; font-weight: 400 500; font-display: swap; src: url(fonts/roboto-latin.woff2) format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+        }
+
+        /* Палитра и шрифт те же, что в самом приложении. Тема берётся из системы посетителя, как и в приложении */
+        :root {
+            color-scheme: light dark;
+            --primary: #6750a4; --primary-hover: #7661b3; --primary-active: #553f91; --on-primary: #fff;
+            --outline-hover: #eaddff; --outline-active: #d0bcff;
+            --page: #fff; --hero: #6750a4; --dark: #1d1b20; --tint: #f3edf7; --tile: #fff;
+            --fg: #1d1b20; --fg-subtle: #49454f;
+            --bubble-1: #eaddff; --bubble-2: #ffd8e4; --bubble-3: #f3edf7;
+            --surface-disabled: #e6e0e9; --fg-disabled: #49454f;
+            --window: #fff; --window-bar: #f6f6f6; --window-title: #3c3c3c; --window-edge: 0 0 0 1px rgb(0 0 0 / .18);
+            --ring: #6750a4;
+            --gutter: 20px;
+            /* Бабл из иконки: три круглых угла и острый у хвостика */
+            --bubble: 32px 32px 32px 6px;
+            --bubble-right: 32px 32px 6px 32px;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --primary: #d0bcff; --primary-hover: #dccdff; --primary-active: #c0a8f5; --on-primary: #381e72;
+                --outline-hover: #4a4458; --outline-active: #5b5470;
+                --page: #141218; --hero: #4f378b; --dark: #2b2930; --tint: #1d1b20; --tile: #2b2930;
+                --fg: #e6e0e9; --fg-subtle: #cac4d0;
+                --bubble-1: #4f378b; --bubble-2: #633b48; --bubble-3: #2b2930;
+                --surface-disabled: #3b383e; --fg-disabled: #cac4d0;
+                --window: #141218; --window-bar: #38363b; --window-title: #dedce0; --window-edge: 0 0 0 1px rgb(255 255 255 / .16);
+                --ring: #d0bcff;
+            }
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { margin: 0; background: var(--page); color: var(--fg); font: 400 18px/27px Roboto, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+        h1, h2, h3, p, figure { margin: 0; }
+        h1, h2, h3 { font-weight: 500; text-wrap: balance; }
+        p { text-wrap: pretty; }
+        h2 { font-size: clamp(26px, 7.8vw, 34px); line-height: 1.12; letter-spacing: -.01em; }
+        img { display: block; max-width: 100%; height: auto; }
+        a { color: inherit; }
+        :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+        [hidden] { display: none !important; }
+
+        .container { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 var(--gutter); }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px 24px; border: 1px solid var(--primary); border-radius: 25px;
+            background: var(--primary); color: var(--on-primary); font-size: 16px; line-height: 24px; font-weight: 500; text-align: center; text-decoration: none;
+            transition: background-color .3s, border-color .3s, color .3s;
+        }
+        .btn svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
+        .btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+        .btn:active { background: var(--primary-active); border-color: var(--primary-active); }
+        .btn-outline { background: transparent; color: var(--primary); }
+        .btn-outline:hover { background: var(--outline-hover); border-color: var(--primary); }
+        .btn-outline:active { background: var(--outline-active); border-color: var(--primary); }
+        .btn[aria-disabled] { background: var(--surface-disabled); border-color: var(--surface-disabled); color: var(--fg-disabled); cursor: not-allowed; }
+
+        /* Окно приложения на Mac: содержимое снято с приложения, рамка нарисована */
+        .window { overflow: hidden; border-radius: 10px; background: var(--window); box-shadow: var(--window-edge), 0 24px 60px rgb(0 0 0 / .32); }
+        .window-bar {
+            position: relative; display: flex; align-items: center; justify-content: center; height: 28px;
+            background: var(--window-bar); color: var(--window-title); font: 600 13px/16px -apple-system, system-ui, sans-serif;
+        }
+        .window-bar i { position: absolute; left: 10px; width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: 20px 0 #febc2e, 40px 0 #28c840; }
+
+        /* Первый экран */
+        .hero { --ring: #fff; background: var(--hero); color: #fff; }
+        .header { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 80px; }
+        .logo { display: flex; align-items: center; gap: 12px; font-size: 22px; line-height: 28px; font-weight: 500; }
+        /* Значок того же цвета, что и фон, поэтому на первом экране подложка под баблами светлее */
+        .logo img { width: 44px; height: 44px; border-radius: 10px; }
+        .hero .logo img { box-shadow: 0 0 0 1px rgb(255 255 255 / .35); }
+        .hero .btn { border-color: #fff; background: #fff; color: #4f378b; }
+        .hero .btn:hover { border-color: #eaddff; background: #eaddff; }
+        .hero .btn:active { border-color: #d0bcff; background: #d0bcff; }
+        .hero .btn-outline { background: transparent; color: #fff; }
+        .hero .btn-outline:hover { border-color: #fff; background: rgb(255 255 255 / .14); }
+        .hero .btn-outline:active { border-color: #fff; background: rgb(255 255 255 / .24); }
+        .hero-grid { display: grid; gap: 48px; padding-top: 32px; }
+        /* Кегль — доля ширины колонки, поэтому заголовок на любом экране встаёт в две строки */
+        .hero-text { container-type: inline-size; }
+        h1 { font-size: 38px; font-size: min(12cqi, 76px); line-height: 1.04; letter-spacing: -.02em; }
+        .lead { max-width: 560px; margin-top: 24px; font-size: 20px; line-height: 30px; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+        /* Окно стоит на границе двух разделов */
+        .shot { justify-self: center; width: min(100%, 340px); margin-bottom: -140px; }
+        .shot img { width: 100%; }
+        .shot figcaption { margin-top: 28px; color: var(--fg-subtle); font-size: 16px; line-height: 24px; }
+
+        /* Как начать */
+        .start { padding: 196px 0 88px; }
+        .start-grid { display: grid; gap: 40px; margin-top: 40px; }
+        .start-shot { justify-self: center; }
+        .start-shot img { width: auto; max-height: min(600px, 100svh - 160px); }
+        .start-text { max-width: 640px; font-size: 20px; line-height: 30px; }
+        .bubbles { display: grid; gap: 20px; margin: 32px 0 0; padding: 0; list-style: none; }
+        .bubble { padding: 24px 28px 28px; border-radius: var(--bubble); background: var(--bubble-1); }
+        .bubble:nth-child(2) { border-radius: var(--bubble-right); background: var(--bubble-2); }
+        .bubble:nth-child(3) { background: var(--bubble-3); }
+        h3 { font-size: 24px; line-height: 32px; }
+        .bubble p { margin-top: 4px; }
+
+        /* OBS */
+        .obs { --ring: #fff; overflow: hidden; background: var(--dark); color: #fff; }
+        .obs-grid { display: grid; gap: 48px; padding-top: 80px; padding-bottom: 80px; }
+        .obs-text p { max-width: 560px; margin-top: 24px; color: #e6e0e9; }
+        .scene { position: relative; overflow: hidden; border-radius: var(--bubble); aspect-ratio: 4 / 5; }
+        .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .scene img { position: absolute; left: 20px; bottom: 20px; width: min(440px, 100% - 40px); }
+
+        /* Скачать */
+        .download { padding: 80px 0; background: var(--tint); scroll-margin-top: 0; }
+        .download-note { max-width: 760px; margin-top: 20px; }
+        .tiles { display: grid; gap: 20px; margin: 40px 0 0; padding: 0; list-style: none; }
+        .tile { display: flex; flex-direction: column; padding: 32px 28px; border-radius: var(--bubble); background: var(--tile); }
+        .tile h3 { font-size: 32px; line-height: 40px; }
+        .tile p { margin-top: 8px; }
+        .tile .btn { width: 100%; }
+        .tile-files { display: grid; align-content: start; gap: 12px; margin-top: 24px; }
+        .tile .hint { margin-top: 20px; color: var(--fg-subtle); font-size: 16px; line-height: 24px; }
+
+        .footer { padding: 48px 0; }
+        .footer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; }
+        .footer-bottom { display: grid; gap: 12px 40px; margin-top: 32px; color: var(--fg-subtle); font-size: 16px; line-height: 24px; }
+        .footer a { display: inline-block; padding: 10px 0; text-underline-offset: 3px; }
+        .footer a:hover { color: var(--primary); }
+
+        @media (min-width: 768px) {
+            .hero-grid { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-top: 24px; }
+            .hero-text { padding-bottom: 48px; }
+            h2 { font-size: clamp(32px, 4vw, 52px); }
+            .shot { align-self: end; width: clamp(290px, min(40vw, (100svh - 200px) * .6), 400px); }
+            .start-grid { grid-template-columns: auto minmax(0, 1fr); gap: 48px; align-items: center; }
+            .scene { aspect-ratio: 16 / 11; }
+            .scene img { left: 32px; bottom: 32px; width: min(440px, 52%); }
+            .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .tile { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0; }
+            .tile:last-child { grid-column: 1 / -1; }
+            .tile:last-child .tile-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .footer-bottom { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+            .footer-bottom a { margin: -10px 0; }
+        }
+        @media (min-width: 1024px) {
+            .hero-grid { gap: 64px; }
+            .start { padding: 204px 0 120px; }
+            .start-grid { gap: 80px; }
+            .bubble { width: calc(100% - 72px); }
+            .bubble:nth-child(2) { margin-left: 72px; }
+            .obs-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; padding-top: 120px; padding-bottom: 120px; }
+            /* Сцена уходит за правый край окна, чат на ней виден целиком */
+            .scene { margin-right: calc(-1 * max(var(--gutter), (100vw - 1280px) / 2 + var(--gutter))); aspect-ratio: auto; height: 560px; border-radius: 32px 0 0 6px; }
+            .scene img { left: 40px; bottom: 40px; width: min(440px, 62%); }
+            .download { padding: 120px 0; }
+            .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; }
+            .tile:last-child { grid-column: auto; }
+            .tile:last-child .tile-files { grid-row: span 2; grid-template-columns: minmax(0, 1fr); }
+        }
+
+        /* Баблы въезжают, как новые сообщения. Текст читается и до движения, и без него */
+        @media (prefers-reduced-motion: no-preference) {
+            @supports (animation-timeline: view()) {
+                .bubble { animation: arrive linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+                @keyframes arrive { from { transform: translateY(40px); } }
+            }
+        }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+    </style>
+</head>
+<body>
+<div class="hero">
+    <header class="container header">
+        <div class="logo"><img src="img/icon.svg" width="44" height="44" alt="">YuniChat</div>
+        <a class="btn btn-outline" href="#download">Скачать</a>
+    </header>
+    <div class="container hero-grid">
+        <div class="hero-text">
+            <h1>Единый чат для&nbsp;стримеров</h1>
+            <p class="lead">YuniChat собирает в&nbsp;одну ленту сообщения из&nbsp;Twitch, YouTube, Kick и&nbsp;VK&nbsp;Видео&nbsp;Live. Для&nbsp;тех, кто стримит сразу на&nbsp;несколько площадок и&nbsp;не&nbsp;хочет переключаться между вкладками.</p>
+            <div class="hero-actions">
+                <a class="btn" href="#download" id="main-download"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-800v487L216-537l-56 57 320 320 320-320-56-57-224 224v-487h-80Z"/></svg><span>Скачать приложение</span></a>
+                <a class="btn btn-outline" href="#download" id="all-downloads" hidden>Для&nbsp;других систем</a>
+            </div>
+        </div>
+        <figure class="shot">
+            <div class="window">
+                <div class="window-bar" aria-hidden="true"><i></i>YuniChat</div>
+                <picture>
+                    <source srcset="img/app-dark.webp" media="(prefers-color-scheme: dark)">
+                    <img src="img/app-light.webp" width="960" height="1544" alt="Окно YuniChat: вверху число зрителей на YouTube, Twitch, VK Видео Live и Kick, ниже общая лента сообщений">
+                </picture>
+            </div>
+            <figcaption>Ники, сообщения и&nbsp;числа придуманы для&nbsp;примера.</figcaption>
+        </figure>
+    </div>
+</div>
+
+<main>
+    <section class="start">
+        <div class="container">
+            <h2>Достаточно указать каналы</h2>
+            <div class="start-grid">
+                <div class="start-shot window"><div class="window-bar" aria-hidden="true"><i></i>YuniChat</div><picture><source srcset="img/settings-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/settings-light.webp" width="960" height="1544" loading="lazy" alt="Настройки YuniChat: по одному полю с именем канала для каждой площадки"></picture></div>
+                <div>
+                    <p class="start-text">Впишите имя канала или ссылку на&nbsp;него. Входить в&nbsp;аккаунты и&nbsp;получать ключи не&nbsp;нужно, идущий эфир приложение найдёт само.</p>
+                    <ul class="bubbles">
+                        <li class="bubble"><h3>Зрители на&nbsp;виду</h3><p>У&nbsp;каждой площадки свой счётчик. Первой стоит та, где сейчас больше всего зрителей.</p></li>
+                        <li class="bubble"><h3>Смайлы, а&nbsp;не&nbsp;их&nbsp;названия</h3><p>Видны стандартные смайлы и&nbsp;те, что загрузил стример. Для&nbsp;Twitch ещё 7TV, BTTV и&nbsp;FFZ.</p></li>
+                        <li class="bubble"><h3>События не&nbsp;потеряются</h3><p>Подписки, рейды и&nbsp;суперчаты выделены в&nbsp;ленте.</p></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="obs">
+        <div class="container obs-grid">
+            <div class="obs-text">
+                <h2>Та&nbsp;же лента на&nbsp;стриме</h2>
+                <p>Скопируйте ссылку в&nbsp;настройках YuniChat и&nbsp;добавьте её в&nbsp;OBS как источник «Браузер». Фон у&nbsp;ленты прозрачный, место и&nbsp;размер вы&nbsp;задаёте в&nbsp;самом OBS.</p>
+                <p>Пока идёт стрим, приложение должно быть открыто.</p>
+            </div>
+            <div class="scene">
+                <svg viewBox="0 0 900 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+                    <rect width="900" height="560" fill="#4f378b"/>
+                    <circle cx="640" cy="230" r="120" fill="#ffd8e4"/>
+                    <path fill="#6750a4" d="M0 380 170 230 330 370 520 190 700 350 900 240V560H0Z"/>
+                    <path fill="#381e72" d="M0 450 210 330 420 460 610 340 900 470V560H0Z"/>
+                    <path fill="#21005d" d="M0 510Q230 440 460 500T900 490V560H0Z"/>
+                </svg>
+                <img src="img/obs.webp" width="880" height="976" loading="lazy" alt="Лента YuniChat поверх картинки стрима: хендл канала, счётчики зрителей и сообщения на прозрачном фоне">
+            </div>
+        </div>
+    </section>
+
+    <section class="download" id="download">
+        <div class="container">
+            <h2>Скачать YuniChat<span id="version"></span></h2>
+            <p class="download-note" id="note">Установщики появятся здесь вместе с&nbsp;первым релизом.</p>
+            <ul class="tiles">
+                <li class="tile">
+                    <h3>Windows</h3>
+                    <p>Windows&nbsp;10 и&nbsp;новее, в&nbsp;том числе на&nbsp;ARM.</p>
+                    <div class="tile-files"><a class="btn" data-file="-windows-setup.exe" aria-disabled="true">Скачать&nbsp;.exe</a></div>
+                    <p class="hint">Если Windows покажет окно защиты, нажмите «Подробнее», затем «Выполнить в&nbsp;любом случае».</p>
+                </li>
+                <li class="tile">
+                    <h3>Mac</h3>
+                    <p>macOS&nbsp;13 и&nbsp;новее, Apple Silicon и&nbsp;Intel.</p>
+                    <div class="tile-files"><a class="btn" data-file="-mac.dmg" aria-disabled="true">Скачать&nbsp;.dmg</a></div>
+                    <p class="hint">macOS остановит первый запуск. Откройте «Системные настройки», раздел «Конфиденциальность и&nbsp;безопасность», и&nbsp;нажмите «Всё равно открыть».</p>
+                </li>
+                <li class="tile">
+                    <h3>Linux</h3>
+                    <p>Пакет .deb для&nbsp;Ubuntu и&nbsp;Debian, AppImage для&nbsp;остальных.</p>
+                    <div class="tile-files">
+                        <a class="btn" data-file="-linux-amd64.deb" aria-disabled="true">Скачать&nbsp;.deb</a>
+                        <a class="btn" data-file="-linux-x86_64.AppImage" aria-disabled="true">Скачать AppImage</a>
+                        <a class="btn btn-outline" data-file="-linux-arm64.deb" aria-disabled="true">.deb для&nbsp;ARM</a>
+                        <a class="btn btn-outline" data-file="-linux-arm64.AppImage" aria-disabled="true">AppImage для&nbsp;ARM</a>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <div class="footer-top">
+            <div class="logo"><img src="img/icon.svg" width="44" height="44" alt="">YuniChat</div>
+            <a id="repo-link" hidden>Проект на&nbsp;GitHub</a>
+        </div>
+        <div class="footer-bottom">
+            <p>Разработчик: DANIELKON, 2026</p>
+            <p><a href="https://yep.team/">Сайт разработан в&nbsp;Yep!, 2026</a></p>
+            <p>YuniChat не&nbsp;связан с&nbsp;Twitch, YouTube, Kick, VK и&nbsp;OBS. Названия и&nbsp;знаки принадлежат их&nbsp;владельцам.</p>
+        </div>
+    </div>
+</footer>
+
+<script>
+    // «владелец/репозиторий» на GitHub. Можно не заполнять, если страница открыта по адресу вида https://владелец.github.io/репозиторий/
+    // Для своего домена впишите сюда, например: 'danielkon/yunichat'
+    const REPO = '';
+
+    const $ = (id) => document.getElementById(id);
+    const links = [...document.querySelectorAll('[data-file]')];
+
+    function findRepo() {
+        const owner = location.hostname.match(/^([\w-]+)\.github\.io$/)?.[1];
+        const name = location.pathname.split('/')[1];
+        return REPO || (owner && name ? `${owner}/${name}` : null);
+    }
+
+    function enable(link, href) {
+        link.href = href;
+        link.removeAttribute('aria-disabled');
+    }
+
+    /** Кнопка первого экрана сразу предлагает файл для системы посетителя. У Linux файлов несколько, на телефон ставить нечего. */
+    function offerMainFile() {
+        const platform = navigator.userAgentData?.platform ?? navigator.platform;
+        const isTablet = navigator.maxTouchPoints > 1; // iPad называет себя Mac
+        let system = null;
+        if (/^win/i.test(platform)) system = { name: 'Windows', file: '-windows-setup.exe' };
+        else if (/^mac/i.test(platform) && !isTablet) system = { name: 'Mac', file: '-mac.dmg' };
+        const link = system && links.find(({ dataset }) => dataset.file === system.file);
+        if (!link?.href) return;
+        $('main-download').href = link.href;
+        $('main-download').querySelector('span').textContent = `Скачать для\u00a0${system.name}`;
+        $('all-downloads').hidden = false;
+    }
+
+    async function showRelease(repo) {
+        const page = `https://github.com/${repo}`;
+        $('repo-link').href = page;
+        $('repo-link').hidden = false;
+        let release = null;
+        try {
+            const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
+            if (response.status === 404) return; // релизов ещё нет
+            if (response.ok) release = await response.json();
+        } catch { /* GitHub не ответил: ниже остаётся ссылка на страницу релиза */ }
+
+        for (const link of links) {
+            const asset = release?.assets.find(({ name }) => name.endsWith(link.dataset.file));
+            if (release && !asset) continue; // такого файла в релизе нет
+            enable(link, asset?.browser_download_url ?? `${page}/releases/latest`);
+            if (asset) link.append(`, ${Math.round(asset.size / 1e6)}\u00a0МБ`);
+        }
+        if (release) $('version').textContent = ` ${release.tag_name.replace(/^v/, '')}`;
+        $('note').textContent = 'Установщики пока не\u00a0подписаны сертификатами Apple и\u00a0Microsoft, поэтому система может переспросить при\u00a0первом запуске.';
+        offerMainFile();
+    }
+
+    const repo = findRepo();
+    if (repo) showRelease(repo);
+</script>
+</body>
+</html>

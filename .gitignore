@@ -1,0 +1,31 @@
+# В репозиторий идут: лендинг в корне (index.html, img, fonts), приложение в src,
+# иконки сборки в build, тесты в tests, LICENSE, README.md, package.json и package-lock.json.
+
+# Пакеты: восстанавливаются командой npm install
+/node_modules/
+
+# Готовые сборки: установщики выкладываются в релизы GitHub, а не в репозиторий
+/dist/
+*.dmg
+*.exe
+*.deb
+*.AppImage
+*.blockmap
+
+# Ключи и пароли
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Журналы
+*.log
+
+# Служебные файлы системы, редактора и Claude Code
+.DS_Store
+Thumbs.db
+/.idea/
+/.vscode/
+/.claude/

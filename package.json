@@ -1,0 +1,130 @@
+{
+    "name": "yuni-chat",
+    "version": "0.1.3",
+    "description": "Чаты Twitch, YouTube, Kick и VK Видео Live в одной ленте",
+    "author": "DANIELKON",
+    "license": "GPL-3.0-only",
+    "homepage": "http://localhost:5173/",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "node src/server/index.js",
+        "app": "electron .",
+        "test": "node --test",
+        "build": "electron-builder --mac --win --linux",
+        "build:win": "electron-builder --win",
+        "build:mac": "electron-builder --mac",
+        "build:linux": "electron-builder --linux"
+    },
+    "devDependencies": {
+        "electron": "^45.8.2",
+        "electron-builder": "^26.18.0"
+    },
+    "overrides": {
+        "tar@7": "^8.0.2",
+        "minimatch@9": "^11.0.8",
+        "minimatch@10": "^11.0.8",
+        "semver@~7.7.3": "^7.8.6"
+    },
+    "main": "src/electron/main.js",
+    "build": {
+        "appId": "local.yuni-chat",
+        "productName": "YuniChat",
+        "copyright": "© 2026 DANIELKON",
+        "directories": {
+            "output": "dist"
+        },
+        "files": [
+            "src"
+        ],
+        "extraResources": [
+            {
+                "from": "LICENSE",
+                "to": "LICENSE.txt"
+            }
+        ],
+        "win": {
+            "icon": "build/icon.png",
+            "target": [
+                {
+                    "target": "nsis",
+                    "arch": [
+                        "x64",
+                        "arm64"
+                    ]
+                }
+            ],
+            "executableName": "YuniChat"
+        },
+        "nsis": {
+            "oneClick": true,
+            "perMachine": false,
+            "createDesktopShortcut": true,
+            "createStartMenuShortcut": true,
+            "runAfterFinish": true,
+            "deleteAppDataOnUninstall": false,
+            "installerLanguages": [
+                "ru_RU",
+                "en_US"
+            ],
+            "differentialPackage": false,
+            "artifactName": "YuniChat-${version}-windows-setup.exe"
+        },
+        "mac": {
+            "icon": "build/icon-mac.png",
+            "category": "public.app-category.social-networking",
+            "target": [
+                {
+                    "target": "dmg",
+                    "arch": [
+                        "universal"
+                    ]
+                }
+            ],
+            "identity": "-",
+            "hardenedRuntime": false
+        },
+        "dmg": {
+            "title": "YuniChat",
+            "artifactName": "YuniChat-${version}-mac.dmg",
+            "writeUpdateInfo": false
+        },
+        "electronLanguages": [
+            "ru",
+            "en-US"
+        ],
+        "linux": {
+            "icon": "build/icon.png",
+            "category": "Network",
+            "maintainer": "DANIELKON <noreply@localhost>",
+            "synopsis": "Единый чат стримера",
+            "executableName": "yuni-chat",
+            "extraResources": [
+                {
+                    "from": "build/icon.png",
+                    "to": "icon.png"
+                }
+            ],
+            "target": [
+                {
+                    "target": "AppImage",
+                    "arch": [
+                        "x64",
+                        "arm64"
+                    ]
+                },
+                {
+                    "target": "deb",
+                    "arch": [
+                        "x64",
+                        "arm64"
+                    ]
+                }
+            ],
+            "artifactName": "YuniChat-${version}-linux-${arch}.${ext}"
+        },
+        "deb": {
+            "compression": "gz"
+        }
+    }
+}

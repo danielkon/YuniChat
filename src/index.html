@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; connect-src 'self' wss://irc-ws.chat.twitch.tv https://decapi.me https://kick.com https://web.kick.com wss://*.pusher.com https://7tv.io https://api.betterttv.net https://api.frankerfacez.com https://apidev.live.vkvideo.ru wss://pubsub-dev.live.vkvideo.ru https://youtube.googleapis.com; form-action 'none'; base-uri 'none'">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3edf7">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#211f26">
+    <title>YuniChat</title>
+    <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/app.css">
+    <script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header class="bar" id="bar">
+    <button class="icon-btn" type="button" id="settings-open" aria-label="Настройки" title="Настройки" aria-haspopup="dialog">
+        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></svg>
+    </button>
+    <h1 class="bar-title" id="title">YuniChat</h1>
+    <ul class="statuses" id="statuses" role="status"></ul>
+</header>
+
+<dialog class="settings" id="settings" aria-labelledby="settings-title">
+    <div class="settings-head">
+        <button class="icon-btn" type="button" id="settings-close" aria-label="Закрыть настройки" title="Закрыть">
+            <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/></svg>
+        </button>
+        <h2 class="bar-title" id="settings-title">Настройки</h2>
+    </div>
+    <form id="settings-form" autocomplete="off" novalidate>
+        <p class="settings-intro">Укажите каналы, идущий эфир найдётся сам. Ненужные площадки оставьте пустыми.</p>
+
+        <fieldset class="group">
+            <legend><img class="platform-icon" src="img/twitch.svg" width="16" height="16" alt="">Twitch</legend>
+            <div class="field">
+                <label for="twitch-channel">Канал</label>
+                <input id="twitch-channel" name="twitch.channel" type="text" placeholder="Имя или ссылка" spellcheck="false" autocapitalize="off">
+            </div>
+        </fieldset>
+
+        <fieldset class="group">
+            <legend><img class="platform-icon" src="img/youtube.svg" width="16" height="16" alt="">YouTube</legend>
+            <div class="field">
+                <label for="youtube-target">Канал</label>
+                <input id="youtube-target" name="youtube.target" type="text" placeholder="Имя или ссылка" spellcheck="false" autocapitalize="off">
+            </div>
+            <details class="more">
+                <summary>Официальный API, необязательно<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z"/></svg></summary>
+                <div class="more-body">
+                <div class="field">
+                    <label for="youtube-key">Ключ API</label>
+                    <input id="youtube-key" name="youtube.apiKey" type="password" placeholder=" " autocomplete="off" spellcheck="false" aria-describedby="youtube-help">
+                </div>
+                <p class="help" id="youtube-help">Включите YouTube Data API v3 и&nbsp;создайте ключ в&nbsp;<a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud</a>. В&nbsp;ограничениях ключа разрешите только этот API.</p>
+                </div>
+            </details>
+        </fieldset>
+
+        <fieldset class="group">
+            <legend><img class="platform-icon" src="img/kick.svg" width="16" height="16" alt="">Kick</legend>
+            <div class="field">
+                <label for="kick-channel">Канал</label>
+                <input id="kick-channel" name="kick.channel" type="text" placeholder="Имя или ссылка" spellcheck="false" autocapitalize="off">
+            </div>
+        </fieldset>
+
+        <fieldset class="group">
+            <legend><img class="platform-icon" src="img/vk.svg" width="16" height="16" alt="">VK Видео Live</legend>
+            <div class="field">
+                <label for="vk-channel">Канал</label>
+                <input id="vk-channel" name="vk.channel" type="text" placeholder="Имя или ссылка" spellcheck="false" autocapitalize="off">
+            </div>
+            <details class="more">
+                <summary>Официальный API, необязательно<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z"/></svg></summary>
+                <div class="more-body">
+                <div class="field">
+                    <label for="vk-client">ID приложения</label>
+                    <input id="vk-client" name="vk.clientId" type="text" placeholder=" " spellcheck="false" autocapitalize="off" aria-describedby="vk-client-error vk-help">
+                    <p class="field-error" id="vk-client-error"></p>
+                </div>
+                <p class="help" id="vk-help">Создайте приложение в&nbsp;<a href="https://dev.live.vkvideo.ru/apps" target="_blank" rel="noopener">кабинете разработчика</a> и&nbsp;укажите в&nbsp;нём адрес возврата:</p>
+                <p class="redirect"><code id="vk-redirect"></code></p>
+                <div class="row">
+                    <button class="btn btn-outline" type="button" id="vk-login">Войти через VK</button>
+                    <span class="help" id="vk-state" role="status"></span>
+                </div>
+                </div>
+            </details>
+        </fieldset>
+
+        <div class="actions">
+            <button class="btn btn-fill" type="submit">Подключить</button>
+            <button class="btn btn-outline" type="button" id="obs-copy">Скопировать ссылку для OBS</button>
+        </div>
+        <p class="notice" id="obs-moved" hidden>Обратите внимание: стандартный порт 5173 занят, поэтому выбран другой, <span id="obs-port"></span>. Скопируйте ссылку для OBS заново.</p>
+        <p class="help">Если вы вошли через VK или указали ключ YouTube, они попадут в&nbsp;ссылку для OBS. Не&nbsp;показывайте её на&nbsp;стриме.</p>
+    </form>
+    <footer class="about">
+        <img src="img/icon.svg" width="40" height="40" alt="">
+        <div>
+            <p class="about-name">YuniChat</p>
+            <p class="about-author">Разработчик: DANIELKON</p>
+        </div>
+    </footer>
+    <p class="snackbar" id="form-message" role="status"></p>
+</dialog>
+
+<main class="layout">
+    <section class="feed-wrap" aria-label="Сообщения">
+        <ol class="feed" id="feed" tabindex="0" aria-label="Лента чата"></ol>
+        <div class="feed-empty" id="feed-empty">
+            <p id="feed-hint"></p>
+            <button class="btn btn-fill" type="button" id="add-channels" hidden>Добавить каналы</button>
+        </div>
+        <button class="fab" type="button" id="feed-new" hidden><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-800v487L216-537l-56 57 320 320 320-320-56-57-224 224v-487h-80Z"/></svg><span id="feed-new-text"></span></button>
+    </section>
+</main>
+</body>
+</html>

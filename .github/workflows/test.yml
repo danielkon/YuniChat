@@ -13,7 +13,14 @@ jobs:
     name: npm test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout создаёт SHA-1 репозиторий и не находит коммиты проекта в формате SHA-256,
+      # поэтому код получаем вручную. Репозиторий публичный, токен не нужен.
+      - name: Checkout (SHA-256)
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          git fetch --depth=1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
       - uses: actions/setup-node@v5
         with:
           node-version: 24
